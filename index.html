@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Campaign Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="login" class="login" hidden>
+    <h1>Campaign Tracker</h1>
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="primary">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+
+  <div id="app" hidden>
+    <header>
+      <strong>Campaign Tracker</strong>
+      <nav id="brands" aria-label="Brands"></nav>
+      <button id="signout" class="plain">Sign out</button>
+    </header>
+    <main>
+      <div class="bar">
+        <div class="dates">
+          <input id="since" type="date" aria-label="From"> <span>to</span>
+          <input id="until" type="date" aria-label="To">
+        </div>
+        <button id="sync" class="primary" hidden>Sync from Meta</button>
+      </div>
+      <p id="status" role="status"></p>
+      <section id="cards" class="cards"></section>
+      <section class="panel">
+        <h2>Daily spend</h2>
+        <div id="chart"></div>
+      </section>
+      <section class="panel">
+        <h2>Campaigns</h2>
+        <div class="scroll"><table id="table"></table></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
