@@ -58,28 +58,50 @@
   }
 
   async function sync(body, vt, evaluate) {
-    const planIds = body.plan_ids ?? [body.plan_id], started = new Date().toISOString(), log = [], failed = [];
+    let planIds = body.plan_ids ?? [body.plan_id];
+    const started = new Date().toISOString(), log = [], failed = [];
+    const fail = (where, e) => { log.push(`  ✗ ${where}: ${e.message}`); failed.push(e.message); };
     if (!body.evaluate_only) {
+      // 1. Find the campaigns running now in each brand's ad accounts
+      if (body.discover) {
+        const scope = ok(await client.from("brand_accounts").select("client_id, clients(name, archived_at)"));
+        const brands = new Map(scope.filter((r) => !r.clients.archived_at).map((r) => [r.client_id, r.clients.name]));
+        if (!brands.size) toast("Choose each brand's ad accounts under Connections first.");
+        for (const [id, name] of brands) {
+          toast(`Looking for active ${name} campaigns…`);
+          try {
+            const r = await edge({ action: "discover", client_id: id });
+            log.push(`${name}: ${r.found} active on Meta, ${r.added} new`);
+            if (r.added && !planIds.includes(r.plan_id)) planIds = [...planIds, r.plan_id];
+          } catch (e) { fail(name, e); }
+        }
+      }
+      // 2. Pull daily numbers for every linked line, three at a time
       const plans = ok(await client.from("plans").select("id,name").in("id", planIds));
       const lines = await all("plan_lines", (q) => q.in("plan_id", planIds));
-      for (const plan of plans) {
-        log.push(`▶ ${plan.name}`);
-        const linked = lines.filter((l) => l.plan_id === plan.id && l.source !== "manual" && l.account_id && l.entity_ids?.length)
-          .sort((a, b) => a.line_no - b.line_no);
-        let pulled = 0;
-        for (const line of linked) {
+      const queue = [], done = new Map(plans.map((p) => [p.id, []]));
+      for (const line of lines.sort((x, y) => x.line_no - y.line_no))
+        if (line.source !== "manual" && line.account_id && line.entity_ids?.length) queue.push(line);
+      const count = queue.length;
+      let finished = 0;
+      await Promise.all([1, 2, 3].map(async () => {
+        for (let line; (line = queue.shift()); ) {
+          const out = done.get(line.plan_id);
           try {
             if (line.source !== "meta") throw new Error("Google Ads isn't connected yet, so add these numbers from a file");
             const r = await edge({ action: "sync_line", line_id: line.id, since: body.since, until: body.until, full: !!body.full });
-            log.push(`  ✓ line ${line.line_no}: ${r.days} day(s)`);
-            pulled++;
+            out.push([line.line_no, `  ✓ line ${line.line_no}: ${r.days} day(s)`]);
           } catch (e) {
-            log.push(`  ✗ line ${line.line_no}: ${e.message}`);
+            out.push([line.line_no, `  ✗ line ${line.line_no}: ${e.message}`]);
             failed.push(e.message);
           }
+          toast(`Pulling from Meta: ${++finished} of ${count}`);
         }
-        if (!linked.length) log.push("  No lines are linked to a Meta campaign yet");
-        if (pulled) await client.from("plans").update({ last_synced_at: new Date().toISOString() }).eq("id", plan.id);
+      }));
+      for (const plan of plans) {
+        const out = done.get(plan.id).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+        log.push(`▶ ${plan.name}`, ...(out.length ? out : ["  No lines are linked to Meta yet"]));
+        if (out.some((t) => t.includes("✓"))) await client.from("plans").update({ last_synced_at: new Date().toISOString() }).eq("id", plan.id);
       }
     }
     await hydrate(vt, planIds);
@@ -92,7 +114,8 @@
     const status = failed.length ? "error" : "ok";
     if (!body.evaluate_only) {
       await client.from("sync_runs").insert({ started_at: started, finished_at: new Date().toISOString(), trigger: "Master sync", status, log: log.join("\n") });
-      if (failed.length) toast(`${failed.length} line(s) didn't sync:\n${[...new Set(failed)].slice(0, 3).join("\n")}`);
+      if (failed.length) toast(`${failed.length} part(s) didn't sync:\n${[...new Set(failed)].slice(0, 3).join("\n")}`);
+      else toast("Sync finished.");
     }
     return { status, log };
   }
@@ -110,7 +133,10 @@
       if (query.source === "google_ads") return [];
       return edge({ ...query, account_id: query.account_id ?? query.account });
     }
-    if (name === "sync") return sync(body, vt, evaluate);
+    if (name === "sync") return sync(body, vt, evaluate).catch((e) => {
+      toast(`The sync stopped: ${e.message}`);
+      return { status: "error", log: [`✗ ${e.message}`] };
+    });
     if (name === "notify") { toast(noEmail[body.type] ?? "Emails aren't connected yet, so nothing was sent."); return { status: "ok", emailed: [] }; }
     if (name === "ai") { await hydrate(vt, body.plan_ids ?? []); return local(name, { body }); }
     if (name === "report") {
