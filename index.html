@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campaign Tracker</title><meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232465f2'/%3E%3Cpath d='M9 21v-5M16 21V10M23 21v-8' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="app.css?v=7"></head><body>
+<script>
+// If a file is missing or wrong, say which one instead of loading forever
+window.BOOT={f:[],show(t,d){var g=document.getElementById('gate');if(!g||window.APP_READY)return;g.innerHTML='<div class="card gate"><h1></h1><p class="mute"></p><button class="btn pri" onclick="location.reload()">Try again</button></div>';g.querySelector('h1').textContent=t;g.querySelector('p').textContent=d}};
+addEventListener('error',function(e){if(window.APP_READY)return;var t=e.target,u=(t&&t.tagName==='SCRIPT'&&t.src)||e.filename||'';if(!u||(t&&t.tagName==='LINK'))return;BOOT.f.push([u.split('?')[0].split('/').pop(),t&&t.tagName==='SCRIPT'?'is missing or was blocked':'has a problem: '+e.message+' (line '+e.lineno+')'])},true);
+addEventListener('load',function(){if(window.APP_READY)return;var x=BOOT.f[0];if(x&&x[0]==='supabase.js')return BOOT.show('A needed library was blocked','An ad blocker or the network stopped cdn.jsdelivr.net. Allow it, then try again.');BOOT.show('A file on the website is wrong',x?x[0]+' '+x[1]+'. Upload it again, then refresh.':'app.js did not start. Upload it again, then refresh.')});
+</script>
+<div id="gate"><p class="mute">Loading…</p></div>
+<div class="app" id="app" hidden><aside id="side" aria-label="Sidebar"></aside><div class="shade" data-shade></div><div class="col"><header id="top"></header><main id="main"></main></div></div>
+<div id="drawer" role="dialog" aria-modal="true" aria-labelledby="dt" hidden></div><div id="tip" role="status" hidden></div><div id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="config.js?v=7"></script><script src="db.js?v=7"></script><script src="chart.js?v=7"></script><script src="report.js?v=7"></script><script src="app.js?v=7"></script></body></html>
